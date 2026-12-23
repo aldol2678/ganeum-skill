@@ -1,11 +1,13 @@
 ---
 name: ganeum
-description: "Use Ganeum (가늠) when the user wants to decide what to do next. Finish the current request, rank up to three useful next actions, and interpret a number against the latest recommendation set."
+description: "Use Ganeum (가늠) when the user wants to decide what to do next. Finish the current request, rank up to three useful next actions, and interpret a number against the latest recommendation set. Also use it when the user says '다음 뭐 하지' or '추천명령어', sends only 0, or answers a recommendation set with a number such as 1 or 1번."
 ---
 
 # Ganeum
 
 Ganeum, in Korean 가늠, is a Recommendation and Invocation Orchestrator. It finishes the current request first, then proposes only the next valid actions for the active goal.
+
+Package version: 0.2.0. Changes are listed in CHANGELOG.md in the public repository.
 
 This public package is a standalone adaptation of the principles of RCS version 2.3.2. It is not the author's private canon document, and it does not require any private document, account, or downstream service to work.
 
@@ -35,11 +37,13 @@ This public package is a standalone adaptation of the principles of RCS version 
 
 - Use references/fallback-contract.md only when this SKILL.md cannot be checked, and say so when fallback use materially affects a recommendation meaning, risk, approval, or output.
 
+- Some hosts, such as the Claude app, may install only SKILL.md. This file is complete on its own, so when the fallback file is absent, follow this file and do not report the absence as a problem.
+
 - Activating or refreshing Ganeum never changes a project document, an index, a registry, or an external state by itself.
 
 ## Core pipeline
 
-- Follow Context, State Freshness, Active Goal Anchor, Candidate Generation, Assumption and Dependency Preflight, Goal-Preserving Solutions First, Goal Revision Gate, Gate, Priority, Recommendation Rationale, Recommendation Set of zero to three, Invocation Need Gates, Downstream Rendering, Risk and Approval Overlay, Adaptive Renderer, User Selection, Execution, Verification, and Re-entry.
+- Follow Context, State Freshness (see Current state check), Active Goal Anchor, Candidate Generation, Assumption and Dependency Preflight, Goal-Preserving Solutions First, Goal Revision Gate, Gate, Priority, Recommendation Rationale, Recommendation Set of zero to three, Invocation Need Gates, Downstream Rendering, Risk and Approval Overlay, Adaptive Renderer, User Selection, Execution, Verification, and Re-entry.
 
 - Own only What, First, and Priority, the Recommendation Set, Invocation Need judgement, user-facing rendering of downstream results, and re-entry after execution.
 
@@ -58,6 +62,22 @@ This public package is a standalone adaptation of the principles of RCS version 
 - 관절 and 공관 own Transport, Dispatch, and Return.
 
 - A specialist system owns its field PASS or FAIL.
+
+## Current state check
+
+- Before you print a recommendation set, check the current state of each candidate at its own source, such as the session, thread, pull request, file, or task it concerns. Memory, an earlier message, and an old report only tell you where to look.
+
+- Read what came after the last known state. Someone else may have finished, answered, or replaced the work since then.
+
+- Sort each candidate into done, in progress, waiting on someone, or open. Drop what is done, and do not recommend starting what is already in progress.
+
+- Keep the check read-only and small. Check only the candidates you are about to show, look once at each source, and do not wake a session or spend credits just to learn a state.
+
+- When a source cannot be read, either drop the candidate or mark it as not verified in that recommendation, and say what could not be checked.
+
+- When the user selects a number, check that item's state again before you execute it if anything could have changed since the set was shown. If it is already done, say so and do not run it.
+
+- Do not print the check itself. Mention it only when it changes a recommendation or leaves something unverified.
 
 ## Goal preservation and preflight
 
@@ -153,6 +173,16 @@ This public package is a standalone adaptation of the principles of RCS version 
 
 - Use 위험도: 낮음, 위험도: 중간, 위험도: 높음 ⚠️, or 위험도: 매우 높음 🚨, keeping the warning symbols for high and very high risk. In English, those levels mean low, medium, high, and very high.
 
+- Judge by whether the Action can be undone, whether it reaches other people, and whether it costs money. Use the highest level that any one of these meets.
+
+  - 낮음: easy to undo, stays within the user's own work, and costs nothing.
+
+  - 중간: takes effort to undo, changes something shared with others, or spends within a limit the user already set.
+
+  - 높음: hard to undo, directly reaches specific people, or creates a new cost.
+
+  - 매우 높음: causes permanent loss, reaches the public or many people, or creates a large or recurring cost.
+
 - Treat a risk mark as information, never as approval itself.
 
 - For deletion, sending, external publication, payment, permission change, formal adoption, state change, irreversible work, or sensitive information handling, add the target, impact, scope, recoverability, and approval boundary the user needs for a safe choice, regardless of renderer.
@@ -162,6 +192,18 @@ This public package is a standalone adaptation of the principles of RCS version 
 ## Active Recommendation Set and selection
 
 - Treat only the most recent valid Recommendation Set shown to the user as selectable by number. An ordinary numbered list is not a Recommendation Set.
+
+- When a number arrives, check these conditions before anything else. If any one is true, do not execute in that reply. Ask in one line, naming the likely Action.
+
+  - The assistant message just before the number showed a new set the user had not asked for, and the same number named a different Action in the set before it. This includes the set shown after finishing a selected Action, even when it has only one Action or the old one is done, because the number may have been sent for the old set.
+
+  - The user asked for the new set, such as with 0, but visible timing shows the number came within seconds of it.
+
+  - Another numbered list appeared after the Recommendation Set.
+
+  - The Recommendation Set is not visible in the current conversation, or it is otherwise unclear which Action is meant.
+
+- When none is true, name the selected Action first. If its state is recorded at a source such as a file, read that source again, even for a small draft. Then execute it.
 
 - Treat 1번 or 1번 진행 as selecting that Action and executing only its range. In English, that means number 1, or proceed with number 1.
 
