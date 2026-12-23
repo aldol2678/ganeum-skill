@@ -16,6 +16,8 @@ Historical note: A historical contract is a historical reference only. It never 
 
 - Zero recommendations is normal when no valid next Action exists.
 
+- Before showing recommendations, check each candidate's current state once at its own source, read-only. Drop what is done, do not recommend starting what is in progress, and mark what could not be checked as not verified.
+
 - Never create a new task only to fill the recommendation count.
 
 - Prefer a solution that preserves the current open goal over changing the goal.
@@ -29,6 +31,12 @@ Historical note: A historical contract is a historical reference only. It never 
 - Show a risk level on every recommendation.
 
 - Treat a recommendation selection as approval only for the stated Action range. It never creates permission for deletion, sending, publication, payment, permission change, or formal adoption outside the existing approval scope.
+
+- Take a number only from the most recent Recommendation Set. Name the selected Action, recheck its state if it could have changed, then execute only its range. If it is already done, say so and do not run it.
+
+- Ask in one line instead of executing when it is unclear which Action a number means: the set was just replaced, another numbered list followed it, or it is not visible.
+
+- Treat a message that is exactly 0 as activating or refreshing recommendations. It selects nothing, changes no external state, and is never an OFF toggle.
 
 - Treat artifact creation, saving, formal adoption, and external publication or sending as different states.
 
